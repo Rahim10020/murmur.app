@@ -14,6 +14,7 @@ import '../../../l10n/strings_scope.dart';
 import '../../../shared/widgets/murmur_button.dart';
 import '../../backup/data/backup_service.dart';
 import '../../backup/domain/backup_manifest.dart';
+import '../../ideas/presentation/idea_display.dart';
 import '../../ideas/presentation/ideas_controller.dart';
 import '../../reminders/data/flutter_reminder_service.dart';
 
@@ -164,9 +165,11 @@ class _SettingsPageState extends State<SettingsPage> {
         });
         return;
       }
+      final skipped = <String>[];
       final bytes = await _backups.createArchive(
         ideas: ideas,
         audioDir: widget.audioDir,
+        onSkipped: (idea) => skipped.add(fallbackTitle(idea, strings)),
       );
       final uri = await FilePicker.saveFile(
         dialogTitle: strings.saveBackupDialogTitle,
@@ -179,7 +182,15 @@ class _SettingsPageState extends State<SettingsPage> {
         _busy = false;
         _status = uri == null
             ? strings.exportCancelled
-            : strings.exportSaved(formatBytes(bytes.length, strings));
+            : [
+                strings.exportSaved(formatBytes(bytes.length, strings)),
+                if (skipped.isNotEmpty)
+                  strings.exportSkipped(
+                    skipped.length,
+                    '${skipped.take(3).join(', ')}'
+                    '${skipped.length > 3 ? '…' : ''}',
+                  ),
+              ].join('\n\n');
       });
     } catch (e) {
       if (!mounted) return;

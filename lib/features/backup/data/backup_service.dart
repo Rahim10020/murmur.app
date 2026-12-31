@@ -62,14 +62,38 @@ class BackupService {
   ///
   /// Ni caches, ni journaux, ni temporaires (`*.part.m4a` exclus par
   /// construction : seuls les fichiers des fiches sont embarqués).
+  ///
+  /// Une idée dont l'audio est manquant ou vide est laissée de côté et
+  /// signalée par [onSkipped] : elle ne prive pas les autres de sauvegarde.
+  /// Si aucune idée n'est exportable, [BackupFailure] est levée, sauf avec
+  /// [allowEmpty].
   Future<Uint8List> createArchive({
     required List<Idea> ideas,
     required Directory audioDir,
+    void Function(Idea idea)? onSkipped,
+    bool allowEmpty = false,
   }) async {
+    final kept = <Idea, Uint8List>{};
+    for (final idea in ideas) {
+      final file = File(p.join(audioDir.path, idea.audioFileName));
+      try {
+        final audioBytes = await file.readAsBytes();
+        if (audioBytes.isNotEmpty) {
+          kept[idea] = audioBytes;
+          continue;
+        }
+      } on FileSystemException {
+        // Audio manquant ou illisible : signalé ci-dessous.
+      }
+      onSkipped?.call(idea);
+    }
+    if (kept.isEmpty && ideas.isNotEmpty && !allowEmpty) {
+      throw const BackupFailure('aucun audio lisible.');
+    }
     final manifest = BackupManifest(
       schemaVersion: BackupFormat.schemaVersion,
       exportedAtUtc: DateTime.now().toUtc(),
-      ideas: List<Idea>.unmodifiable(ideas),
+      ideas: List<Idea>.unmodifiable(kept.keys),
     );
     final archive = Archive();
     final manifestBytes = encodeManifest(manifest);
@@ -80,19 +104,7 @@ class BackupService {
         manifestBytes,
       ),
     );
-    for (final idea in ideas) {
-      final file = File(p.join(audioDir.path, idea.audioFileName));
-      late final Uint8List audioBytes;
-      try {
-        audioBytes = await file.readAsBytes();
-      } catch (_) {
-        throw BackupFailure(
-          'Export impossible : audio manquant pour ${idea.id}.',
-        );
-      }
-      if (audioBytes.isEmpty) {
-        throw BackupFailure('Export impossible : audio vide (${idea.id}).');
-      }
+    for (final MapEntry(key: idea, value: audioBytes) in kept.entries) {
       archive.addFile(
         ArchiveFile(
           '${BackupFormat.audioPrefix}${idea.audioFileName}',
@@ -222,7 +234,8 @@ class BackupService {
   }
 
   /// Sauvegarde de sécurité des données actuelles avant remplacement.
-  /// Ne conserve que les [keepMax] plus récentes.
+  /// Ne conserve que les [keepMax] plus récentes. Un audio manquant ne doit
+  /// pas empêcher de restaurer.
   Future<File> createSafetyBackup({
     required List<Idea> ideas,
     required Directory audioDir,
@@ -232,7 +245,11 @@ class BackupService {
     if (!await safetyDir.exists()) {
       await safetyDir.create(recursive: true);
     }
-    final bytes = await createArchive(ideas: ideas, audioDir: audioDir);
+    final bytes = await createArchive(
+      ideas: ideas,
+      audioDir: audioDir,
+      allowEmpty: true,
+    );
     final stamp = DateTime.now().toUtc().toIso8601String().replaceAll(
       RegExp(r'[:.]'),
       '-',
