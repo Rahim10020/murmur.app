@@ -8,6 +8,7 @@ import '../features/onboarding/presentation/onboarding_page.dart';
 import '../l10n/app_strings.dart';
 import '../l10n/locale_controller.dart';
 import '../l10n/strings_scope.dart';
+import '../shared/services/launch_actions.dart';
 import 'appearance.dart';
 import 'bootstrap.dart';
 import 'onboarding.dart';
@@ -28,6 +29,8 @@ class _MurmurAppState extends State<MurmurApp> {
   AppScope? _scope;
   StreamSubscription<String?>? _tapSubscription;
   final ValueNotifier<String?> _highlightedIdeaId = ValueNotifier(null);
+  final ValueNotifier<bool> _recordRequested = ValueNotifier(false);
+  final LaunchActions _launchActions = LaunchActions();
   late final AppearanceController _appearance = AppearanceController();
   late final OnboardingController _onboarding = OnboardingController();
   late final LocaleController _locale = LocaleController();
@@ -41,6 +44,7 @@ class _MurmurAppState extends State<MurmurApp> {
     _onboarding.load();
     _locale.load().then((_) => _applyStrings());
     _locale.addListener(_onLocaleChanged);
+    _launchActions.listen(() => _recordRequested.value = true);
     _bootstrap();
   }
 
@@ -117,13 +121,20 @@ class _MurmurAppState extends State<MurmurApp> {
     _tapSubscription?.cancel();
     _scope?.dispose();
     _highlightedIdeaId.dispose();
+    _launchActions.dispose();
+    _recordRequested.dispose();
     _appearance.dispose();
     _onboarding.dispose();
     _locale.dispose();
     super.dispose();
   }
 
-  Future<void> _finishOnboarding() => _onboarding.complete();
+  Future<void> _finishOnboarding() {
+    // Un raccourci touché avant la fin de la présentation ne doit pas ouvrir
+    // le micro ensuite.
+    _recordRequested.value = false;
+    return _onboarding.complete();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -164,6 +175,7 @@ class _MurmurAppState extends State<MurmurApp> {
                     appearance: _appearance,
                     locale: _locale,
                     highlightedIdeaId: _highlightedIdeaId,
+                    recordRequested: _recordRequested,
                   )
                 : OnboardingPage(onDone: _finishOnboarding),
           ),
