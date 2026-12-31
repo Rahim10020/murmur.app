@@ -17,14 +17,22 @@ class MurmurColors {
   static const Color secondaryDark = Color(0xFF2E2E2E);
 }
 
-/// Thème applicatif : police Gotham, couleurs unies.
+/// Thème applicatif : police Montserrat, couleurs unies.
 ///
 /// Correspondance graisses (voir `pubspec.yaml` et `MurmurTextStyles`) :
 /// Regular 400 = paragraphes, Medium 500 = titres/labels, Bold 700.
 class MurmurTheme {
   const MurmurTheme._();
 
-  static const String fontFamily = 'Gotham';
+  static const String fontFamily = 'Montserrat';
+
+  /// Titres de page, de fenêtre et compteur en Medium : Material les met en
+  /// Regular par défaut.
+  static const TextTheme _titles = TextTheme(
+    displaySmall: TextStyle(fontWeight: FontWeight.w500),
+    headlineSmall: TextStyle(fontWeight: FontWeight.w500),
+    titleLarge: TextStyle(fontWeight: FontWeight.w500),
+  );
 
   static ThemeData light() {
     final scheme =
@@ -40,6 +48,15 @@ class MurmurTheme {
     return ThemeData(
       useMaterial3: true,
       fontFamily: fontFamily,
+      textTheme: _titles,
+      listTileTheme: const ListTileThemeData(
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w500,
+          fontSize: 16,
+          color: MurmurColors.ink,
+        ),
+      ),
       colorScheme: scheme,
       scaffoldBackgroundColor: MurmurColors.paper,
       appBarTheme: const AppBarTheme(
@@ -80,6 +97,15 @@ class MurmurTheme {
     return ThemeData(
       useMaterial3: true,
       fontFamily: fontFamily,
+      textTheme: _titles,
+      listTileTheme: const ListTileThemeData(
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w500,
+          fontSize: 16,
+          color: MurmurColors.paper,
+        ),
+      ),
       colorScheme: scheme,
       scaffoldBackgroundColor: MurmurColors.ink,
       appBarTheme: const AppBarTheme(

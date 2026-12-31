@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 
 import '../../../app/text_styles.dart';
+import '../../../app/theme.dart';
 import '../../../l10n/app_strings.dart';
 import '../../../l10n/strings_scope.dart';
 import '../../../shared/widgets/murmur_button.dart';
@@ -122,7 +123,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           page.title,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontFamily: 'Gotham',
+                            fontFamily: MurmurTheme.fontFamily,
                             fontWeight: FontWeight.w500,
                             fontSize: 32,
                             height: 1.25,
@@ -179,7 +180,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       onPressed: _last
                           ? widget.onDone
                           : () => _goTo(_index + 1),
-                      label: _last ? strings.onboardStart : strings.onboardContinue,
+                      label: _last
+                          ? strings.onboardStart
+                          : strings.onboardContinue,
                     ),
                   ),
                 ],

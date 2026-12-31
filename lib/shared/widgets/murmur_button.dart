@@ -33,7 +33,7 @@ class MurmurButtonDefaults {
 
 /// Bouton custom Murmur : une seule implémentation pour les 4 variantes.
 ///
-/// - [label] texte affiché (Gotham Medium explicite) ;
+/// - [label] texte affiché (Montserrat Medium explicite) ;
 /// - [icon] optionnelle (Lucide), placée avant le label ;
 /// - [onPressed] à `null` = désactivé (opacité réduite, aucun effet) ;
 /// - dimensionné par [height] (+ [padding] horizontal), shrink-wrap en
