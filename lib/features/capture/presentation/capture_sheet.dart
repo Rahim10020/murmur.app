@@ -8,6 +8,7 @@ import '../../ideas/presentation/idea_display.dart';
 import 'capture_controller.dart';
 
 /// Panneau de capture : un seul geste pour démarrer, un seul pour garder.
+/// Se ferme avec l'idée gardée, ou `null` si la capture est abandonnée.
 class CaptureSheet extends StatefulWidget {
   const CaptureSheet({super.key, required this.capture, required this.onSaved});
 
@@ -113,7 +114,9 @@ class _CaptureSheetState extends State<CaptureSheet> {
                 // Échec : la feuille reste ouverte avec l'explication.
                 if (capture.state != CaptureState.idle) return;
                 await widget.onSaved();
-                if (context.mounted) Navigator.of(context).pop();
+                if (context.mounted) {
+                  Navigator.of(context).pop(capture.lastSaved);
+                }
               },
               icon: LucideIcons.square,
               label: strings.stopAndKeep,
@@ -193,12 +196,13 @@ class _CaptureSheetState extends State<CaptureSheet> {
         actions: [
           MurmurButton(
             variant: MurmurButtonVariant.text,
-            onPressed: () => Navigator.of(context).pop(false),
-            label: strings.onboardContinue,
-          ),
-          MurmurButton(
             onPressed: () => Navigator.of(context).pop(true),
             label: strings.abandon,
+          ),
+          // Le jaune va au choix sans risque.
+          MurmurButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            label: strings.onboardContinue,
           ),
         ],
       ),

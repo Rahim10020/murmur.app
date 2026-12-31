@@ -274,6 +274,28 @@ class BackupService {
     return file;
   }
 
+  /// Sous cette taille, une copie de sécurité ne contient que le manifeste :
+  /// elle a été faite sur une app vide et n'a rien à rendre.
+  static const int _emptySafetyBackupBytes = 1024;
+
+  /// Copie de sécurité la plus récente qui contient des idées, ou `null`.
+  Future<File?> latestSafetyBackup(Directory safetyDir) async {
+    if (!await safetyDir.exists()) return null;
+    final backups =
+        await safetyDir
+              .list()
+              .where(
+                (e) => e is File && p.basename(e.path).startsWith('safety-'),
+              )
+              .cast<File>()
+              .toList()
+          ..sort((a, b) => b.path.compareTo(a.path));
+    for (final backup in backups) {
+      if (await backup.length() > _emptySafetyBackupBytes) return backup;
+    }
+    return null;
+  }
+
   _DecodedBackup _decodeAndValidate(Uint8List bytes) {
     late final Archive archive;
     try {

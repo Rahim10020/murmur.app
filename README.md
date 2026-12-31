@@ -10,18 +10,22 @@ retrouver plus tard et de la conserver dans le stockage privé de l'appareil.
 ## Fonctionnalités
 
 - capture audio rapide avec affichage de l'état et de la durée ;
+- raccourci « Enregistrer » : appui long sur l'icône de l'app, ou tuile à
+  ajouter dans les réglages rapides d'Android ;
 - enregistrement local au format `.m4a`, avec noms de fichiers générés et
   stockage dans le répertoire privé de l'application ;
 - liste des idées, lecture/pause, renommage et suppression ;
-- statuts `À revoir`, `En cours`, `Terminée` et `Archivée` ;
+- statuts `À revoir`, `En cours`, `Terminée` et `Archivée`, avec trois filtres
+  en haut de la liste (À revoir, En cours, Rangées) ;
 - rappels locaux avec ouverture de l'idée concernée depuis la notification ;
 - réconciliation des rappels enregistrés avec les notifications du système au
   démarrage ;
-- session de redécouverte déterministe, limitée à trois idées ;
+- session de redécouverte déterministe, limitée à trois idées ; une idée
+  écoutée jusqu'au bout n'y revient pas avant sept jours ;
 - export et restauration d'une sauvegarde ZIP contenant le manifeste et les
   fichiers audio ;
 - validation complète des sauvegardes avant restauration, confirmation
-  explicite et sauvegarde de sécurité automatique ;
+  explicite, sauvegarde de sécurité automatique et bouton pour y revenir ;
 - interface en français ou en anglais ;
 - thèmes système, clair et sombre.
 
@@ -39,7 +43,7 @@ sélection de fichiers).
 
 ## Prérequis
 
-- Flutter avec un SDK Dart compatible avec `pubspec.yaml` (`^3.12.2`) ;
+- Flutter 3.47 ou plus récent (testé avec la 3.50.4) ;
 - Android Studio ou un appareil/émulateur Android pour la cible principale ;
 - un microphone pour tester la capture audio ;
 - les permissions microphone et notifications, lorsque le système les demande.
@@ -74,14 +78,24 @@ flutter analyze
 flutter test
 ```
 
-Pour produire un APK Android de release :
+GitHub lance aussi ces deux commandes, et une compilation de l'APK, sur chaque
+pull request (`.github/workflows/tests.yml`).
+
+Pour produire les APK Android de release, un par type de processeur :
 
 ```bash
-flutter build apk --release
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
 ```
 
-Le fichier généré se trouve généralement dans
-`build/app/outputs/flutter-apk/app-release.apk`.
+Les fichiers se trouvent dans `build/app/outputs/flutter-apk/` :
+
+- `app-arm64-v8a-release.apk` pour presque tous les téléphones ;
+- `app-armeabi-v7a-release.apk` pour les vieux téléphones 32 bits.
+
+Ces APK sont environ trois fois plus légers qu'un APK commun. Une fois l'un
+d'eux installé, restez sur ce format : Android leur donne un numéro de version
+plus élevé et refuserait ensuite un APK commun. Augmentez le numéro après le
+`+` dans `pubspec.yaml` à chaque publication.
 
 ### Signer l'APK de release
 

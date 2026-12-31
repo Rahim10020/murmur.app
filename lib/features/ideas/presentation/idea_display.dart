@@ -27,7 +27,19 @@ String fallbackTitle(Idea idea, [AppStrings? strings]) {
   final custom = idea.title?.trim();
   if (custom != null && custom.isNotEmpty) return custom;
   final local = idea.createdAtUtc.toLocal();
-  return s.fallbackTitle(local.day, s.monthName(local.month));
+  return s.fallbackTitle(
+    local.day,
+    s.monthName(local.month),
+    local.hour,
+    local.minute,
+  );
+}
+
+/// Date et heure de rappel seules, pour une phrase qui dit déjà « rappel ».
+String formatReminderDate(DateTime reminderAtUtc, [AppStrings? strings]) {
+  final s = strings ?? const FrStrings();
+  final local = reminderAtUtc.toLocal();
+  return s.shortDateTime(local.day, local.month, local.hour, local.minute);
 }
 
 /// Mention de rappel affichée sous une idée (heure locale).

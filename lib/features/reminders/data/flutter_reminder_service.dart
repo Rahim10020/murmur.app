@@ -76,8 +76,10 @@ class FlutterReminderService implements ReminderService {
     } catch (_) {
       tz.setLocalLocation(tz.UTC);
     }
+    // Silhouette dédiée : Android n'utilise que la transparence, et l'icône
+    // pleine de l'app donnerait un carré uni.
     const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
+      '@drawable/ic_notification',
     );
     const settings = InitializationSettings(android: androidSettings);
     await _plugin.initialize(

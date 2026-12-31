@@ -182,7 +182,10 @@ void main() {
       await pumpShell(tester, Size(width, 640));
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.byIcon(LucideIcons.bellRing));
+      await tester.tap(find.byIcon(LucideIcons.ellipsis));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Modifier le rappel'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.ensureVisible(find.text('Annuler le rappel'));

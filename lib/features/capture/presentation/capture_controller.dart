@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../l10n/app_strings.dart';
+import '../../ideas/domain/idea.dart';
 import '../data/recording_service.dart';
 import '../domain/capture_errors.dart';
 
@@ -29,6 +30,9 @@ class CaptureController extends ChangeNotifier {
 
   CaptureState state = CaptureState.idle;
   String? errorMessage;
+
+  /// Dernière idée gardée, pour lui proposer un titre après coup.
+  Idea? lastSaved;
   Timer? _ticker;
 
   /// Instant local du tap "enregistrer", positionné AVANT l'init async du
@@ -106,7 +110,7 @@ class CaptureController extends ChangeNotifier {
     // Démarrage échoué entre-temps : son erreur est déjà affichée.
     if (!await (_starting ?? Future.value(true))) return;
     try {
-      await _service.stopAndSave();
+      lastSaved = await _service.stopAndSave();
       state = CaptureState.idle;
       errorMessage = null;
       notifyListeners();

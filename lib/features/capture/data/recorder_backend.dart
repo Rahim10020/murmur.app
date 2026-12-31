@@ -26,10 +26,15 @@ class RecordRecorderBackend implements RecorderBackend {
 
   final AudioRecorder _recorder;
 
+  /// Une voix n'a pas besoin de stéréo : mono à 64 kbit/s, soit deux fois
+  /// moins de place que le réglage par défaut.
+  ///
   /// Reprise automatique après une interruption : par défaut, `record`
   /// resterait en pause sans prévenir.
   static const RecordConfig config = RecordConfig(
     encoder: AudioEncoder.aacLc,
+    bitRate: 64000,
+    numChannels: 1,
     audioInterruption: AudioInterruptionMode.pauseResume,
   );
 

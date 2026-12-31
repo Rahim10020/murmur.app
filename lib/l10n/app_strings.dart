@@ -1,4 +1,5 @@
 import '../features/ideas/domain/idea.dart';
+import '../features/ideas/domain/ideas_filter.dart';
 
 /// Source de vérité des textes FR/EN.
 ///
@@ -33,6 +34,11 @@ abstract class AppStrings {
 
   // --- Liste des idées ---
   String get ideasEmpty;
+  String filterLabel(IdeasFilter filter);
+  String filterEmpty(IdeasFilter filter);
+  String movedTo(String filterLabel);
+  String get ideaKept;
+  String get giveTitle;
   String get retry;
   String get renameTitle;
   String get renameHint;
@@ -66,7 +72,12 @@ abstract class AppStrings {
   // --- Statuts / dates ---
   String statusLabel(IdeaStatus status);
   String monthName(int month);
-  String fallbackTitle(int day, String month);
+  String fallbackTitle(int day, String month, int hour, int minute);
+  String monthAndYear(int month, int year);
+
+  /// Initiale du jour, de 1 (lundi) à 7 (dimanche).
+  String weekdayInitial(int weekday);
+  String shortDateTime(int day, int month, int hour, int minute);
   String formatReminder(int day, int month, int hour, int minute);
   String recordedOn(String date);
 
@@ -99,12 +110,18 @@ abstract class AppStrings {
   // --- Rappels ---
   String get remindMe;
   String get noReminder;
-  String currentReminder(String formatted);
+  String currentReminder(String shortDateTime);
   String get notifDeniedBody;
   String get laterToday;
   String get tomorrow;
   String get nextWeek;
   String get pickDate;
+  String get previousMonth;
+  String get followingMonth;
+  String get hour;
+  String get minute;
+  String remindAt(String shortDateTime);
+  String get timeAlreadyPast;
   String get cancelReminder;
   String get reminderMustBeUtc;
   String get reminderMustBeFuture;
@@ -133,6 +150,7 @@ abstract class AppStrings {
   String get backupDescription;
   String get exportBackup;
   String get restoreBackup;
+  String get undoRestore;
   String get preparingArchive;
   String get nothingToExport;
   String get exportCancelled;
@@ -209,6 +227,24 @@ class FrStrings extends AppStrings {
 
   @override
   String get ideasEmpty => 'Aucune idée pour le moment';
+  @override
+  String filterLabel(IdeasFilter filter) => switch (filter) {
+    IdeasFilter.toReview => 'À revoir',
+    IdeasFilter.inProgress => 'En cours',
+    IdeasFilter.putAway => 'Rangées',
+  };
+  @override
+  String filterEmpty(IdeasFilter filter) => switch (filter) {
+    IdeasFilter.toReview => 'Aucune idée à revoir',
+    IdeasFilter.inProgress => 'Aucune idée en cours',
+    IdeasFilter.putAway => 'Aucune idée terminée ou archivée',
+  };
+  @override
+  String movedTo(String filterLabel) => 'Idée déplacée dans « $filterLabel »';
+  @override
+  String get ideaKept => 'Idée gardée';
+  @override
+  String get giveTitle => 'Donner un titre';
   @override
   String get retry => 'Réessayer';
   @override
@@ -295,10 +331,22 @@ class FrStrings extends AppStrings {
   @override
   String monthName(int month) => _monthsFr[month - 1];
   @override
-  String fallbackTitle(int day, String month) => 'Idée du $day $month';
+  String fallbackTitle(int day, String month, int hour, int minute) =>
+      'Idée du $day $month, ${_two(hour)}:${_two(minute)}';
+  @override
+  String monthAndYear(int month, int year) {
+    final name = monthName(month);
+    return '${name[0].toUpperCase()}${name.substring(1)} $year';
+  }
+
+  @override
+  String weekdayInitial(int weekday) => 'LMMJVSD'[weekday - 1];
+  @override
+  String shortDateTime(int day, int month, int hour, int minute) =>
+      'le ${_two(day)}/${_two(month)} à ${_two(hour)}:${_two(minute)}';
   @override
   String formatReminder(int day, int month, int hour, int minute) =>
-      'Rappel le ${_two(day)}/${_two(month)} à ${_two(hour)}:${_two(minute)}';
+      'Rappel ${shortDateTime(day, month, hour, minute)}';
   @override
   String recordedOn(String date) => 'Enregistrée le $date';
 
@@ -358,18 +406,31 @@ class FrStrings extends AppStrings {
   @override
   String get noReminder => 'Aucun rappel pour cette idée.';
   @override
-  String currentReminder(String formatted) => 'Rappel actuel : $formatted.';
+  String currentReminder(String shortDateTime) =>
+      'Rappel actuel : $shortDateTime.';
   @override
   String get notifDeniedBody =>
       'Notifications non autorisées : les rappels ne pourront pas s’afficher tant que l’autorisation n’est pas accordée dans les réglages Android.';
   @override
-  String get laterToday => 'Plus tard aujourd’hui (20h00)';
+  String get laterToday => 'Ce soir (20h00)';
   @override
   String get tomorrow => 'Demain (9h00)';
   @override
   String get nextWeek => 'Semaine prochaine';
   @override
   String get pickDate => 'Choisir une date…';
+  @override
+  String get previousMonth => 'Mois précédent';
+  @override
+  String get followingMonth => 'Mois suivant';
+  @override
+  String get hour => 'Heure';
+  @override
+  String get minute => 'Minutes';
+  @override
+  String remindAt(String shortDateTime) => 'Me rappeler $shortDateTime';
+  @override
+  String get timeAlreadyPast => 'Heure déjà passée';
   @override
   String get cancelReminder => 'Annuler le rappel';
   @override
@@ -384,7 +445,7 @@ class FrStrings extends AppStrings {
   String get notificationTitle => 'Une idée à revoir';
   @override
   String get notificationBody =>
-      'Prends un instant pour retrouver une idée enregistrée.';
+      'Prenez un instant pour retrouver une idée enregistrée.';
   @override
   String get channelName => 'Rappels';
   @override
@@ -423,6 +484,8 @@ class FrStrings extends AppStrings {
   String get exportBackup => 'Exporter une sauvegarde';
   @override
   String get restoreBackup => 'Restaurer une sauvegarde';
+  @override
+  String get undoRestore => 'Annuler la restauration';
   @override
   String get preparingArchive => 'Préparation de l’archive…';
   @override
@@ -545,6 +608,24 @@ class EnStrings extends AppStrings {
   @override
   String get ideasEmpty => 'No ideas yet';
   @override
+  String filterLabel(IdeasFilter filter) => switch (filter) {
+    IdeasFilter.toReview => 'To review',
+    IdeasFilter.inProgress => 'In progress',
+    IdeasFilter.putAway => 'Put away',
+  };
+  @override
+  String filterEmpty(IdeasFilter filter) => switch (filter) {
+    IdeasFilter.toReview => 'No ideas to review',
+    IdeasFilter.inProgress => 'No ideas in progress',
+    IdeasFilter.putAway => 'No done or archived ideas',
+  };
+  @override
+  String movedTo(String filterLabel) => 'Idea moved to “$filterLabel”';
+  @override
+  String get ideaKept => 'Idea kept';
+  @override
+  String get giveTitle => 'Add a title';
+  @override
   String get retry => 'Retry';
   @override
   String get renameTitle => 'Rename';
@@ -630,10 +711,18 @@ class EnStrings extends AppStrings {
   @override
   String monthName(int month) => _monthsEn[month - 1];
   @override
-  String fallbackTitle(int day, String month) => 'Idea of $day $month';
+  String fallbackTitle(int day, String month, int hour, int minute) =>
+      'Idea of $day $month, ${_two(hour)}:${_two(minute)}';
+  @override
+  String monthAndYear(int month, int year) => '${monthName(month)} $year';
+  @override
+  String weekdayInitial(int weekday) => 'MTWTFSS'[weekday - 1];
+  @override
+  String shortDateTime(int day, int month, int hour, int minute) =>
+      'on ${_two(month)}/${_two(day)} at ${_two(hour)}:${_two(minute)}';
   @override
   String formatReminder(int day, int month, int hour, int minute) =>
-      'Reminder on ${_two(month)}/${_two(day)} at ${_two(hour)}:${_two(minute)}';
+      'Reminder ${shortDateTime(day, month, hour, minute)}';
   @override
   String recordedOn(String date) => 'Recorded on $date';
 
@@ -691,18 +780,31 @@ class EnStrings extends AppStrings {
   @override
   String get noReminder => 'No reminder for this idea.';
   @override
-  String currentReminder(String formatted) => 'Current reminder: $formatted.';
+  String currentReminder(String shortDateTime) =>
+      'Current reminder: $shortDateTime.';
   @override
   String get notifDeniedBody =>
       'Notifications are not allowed: reminders cannot show until you grant permission in the Android settings.';
   @override
-  String get laterToday => 'Later today (8:00 PM)';
+  String get laterToday => 'Tonight (8:00 PM)';
   @override
   String get tomorrow => 'Tomorrow (9:00 AM)';
   @override
   String get nextWeek => 'Next week';
   @override
   String get pickDate => 'Pick a date…';
+  @override
+  String get previousMonth => 'Previous month';
+  @override
+  String get followingMonth => 'Following month';
+  @override
+  String get hour => 'Hour';
+  @override
+  String get minute => 'Minutes';
+  @override
+  String remindAt(String shortDateTime) => 'Remind me $shortDateTime';
+  @override
+  String get timeAlreadyPast => 'Time already past';
   @override
   String get cancelReminder => 'Cancel reminder';
   @override
@@ -754,6 +856,8 @@ class EnStrings extends AppStrings {
   String get exportBackup => 'Export a backup';
   @override
   String get restoreBackup => 'Restore a backup';
+  @override
+  String get undoRestore => 'Undo the restore';
   @override
   String get preparingArchive => 'Preparing the archive…';
   @override
