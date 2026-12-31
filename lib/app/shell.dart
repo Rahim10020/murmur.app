@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../features/capture/presentation/capture_controller.dart';
 import '../features/capture/presentation/capture_sheet.dart';

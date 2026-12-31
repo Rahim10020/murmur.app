@@ -47,6 +47,7 @@ dependencies:
   file_picker: ^13.1.0
   archive: ^4.3.0
   shared_preferences: ^2.5.6
+  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
