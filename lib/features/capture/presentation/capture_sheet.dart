@@ -44,7 +44,10 @@ class _CaptureSheetState extends State<CaptureSheet> {
   Widget build(BuildContext context) {
     final capture = widget.capture;
     return PopScope(
-      canPop: capture.state != CaptureState.recording,
+      // Pendant la sauvegarde aussi : un échec doit rester visible.
+      canPop:
+          capture.state != CaptureState.recording &&
+          capture.state != CaptureState.saving,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || capture.state != CaptureState.recording) return;
         final abandon = await _confirmAbandon();
@@ -64,7 +67,7 @@ class _CaptureSheetState extends State<CaptureSheet> {
                 style: Theme.of(context).textTheme.displaySmall,
               ),
               const SizedBox(height: 8),
-              Text(_headline(capture.state), style: MurmurTextStyles.paragraph),
+              Text(_headline(capture), style: MurmurTextStyles.paragraph),
               if (capture.errorMessage != null) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -82,9 +85,10 @@ class _CaptureSheetState extends State<CaptureSheet> {
     );
   }
 
-  String _headline(CaptureState state) {
+  String _headline(CaptureController capture) {
     final strings = StringsScope.of(context);
-    return switch (state) {
+    return switch (capture.state) {
+      CaptureState.recording when capture.isPaused => strings.capturePaused,
       CaptureState.recording => strings.captureRecording,
       CaptureState.saving => strings.captureSaving,
       CaptureState.permissionDenied => strings.captureMicDenied,
@@ -97,32 +101,34 @@ class _CaptureSheetState extends State<CaptureSheet> {
     final strings = StringsScope.of(context);
     switch (capture.state) {
       case CaptureState.recording:
-        return Row(
+        // L'un sous l'autre : côte à côte, les libellés sont coupés sur un
+        // écran de 360 px.
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: MurmurButton(
-                onPressed: () async {
-                  await capture.stopAndSave();
-                  await widget.onSaved();
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-                icon: LucideIcons.square,
-                label: strings.stopAndKeep,
-              ),
+            MurmurButton(
+              onPressed: () async {
+                await capture.stopAndSave();
+                // Échec : la feuille reste ouverte avec l'explication.
+                if (capture.state != CaptureState.idle) return;
+                await widget.onSaved();
+                if (context.mounted) Navigator.of(context).pop();
+              },
+              icon: LucideIcons.square,
+              label: strings.stopAndKeep,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: MurmurButton(
-                variant: MurmurButtonVariant.secondary,
-                onPressed: () async {
-                  final abandon = await _confirmAbandon();
-                  if (abandon != true) return;
-                  await capture.discard();
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-                icon: LucideIcons.x,
-                label: strings.abandon,
-              ),
+            const SizedBox(height: 8),
+            MurmurButton(
+              variant: MurmurButtonVariant.secondary,
+              onPressed: () async {
+                final abandon = await _confirmAbandon();
+                if (abandon != true) return;
+                await capture.discard();
+                if (context.mounted) Navigator.of(context).pop();
+              },
+              icon: LucideIcons.x,
+              label: strings.abandon,
             ),
           ],
         );

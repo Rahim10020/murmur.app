@@ -77,6 +77,7 @@ abstract class AppStrings {
 
   // --- Capture ---
   String get captureRecording;
+  String get capturePaused;
   String get captureSaving;
   String get captureMicDenied;
   String get captureError;
@@ -136,6 +137,7 @@ abstract class AppStrings {
   String get nothingToExport;
   String get exportCancelled;
   String exportSaved(String size);
+  String exportSkipped(int count, String titles);
   String get exportFailedPrefix;
   String get chooseBackup;
   String get restoreCancelled;
@@ -311,6 +313,8 @@ class FrStrings extends AppStrings {
   @override
   String get captureRecording => 'Enregistrement en cours…';
   @override
+  String get capturePaused => 'En pause (appel ou autre app)';
+  @override
   String get captureSaving => 'Sauvegarde…';
   @override
   String get captureMicDenied => 'Micro non autorisé';
@@ -341,7 +345,7 @@ class FrStrings extends AppStrings {
   String get noActiveRecording => 'Aucun enregistrement en cours.';
   @override
   String metadataSaveFailed(Object cause) =>
-      'Enregistrement conservé, mais fiche non sauvegardée : $cause';
+      'Votre audio est conservé, mais il n’a pas pu être ajouté à la liste. Murmur réessaiera au prochain démarrage. ($cause)';
   @override
   String recordingStartFailed(Object error) => 'Démarrage impossible : $error';
   @override
@@ -428,6 +432,10 @@ class FrStrings extends AppStrings {
   @override
   String exportSaved(String size) =>
       'Sauvegarde enregistrée ($size). Pensez à la copier ailleurs : Murmur ne la conserve pas en cas de désinstallation.';
+  @override
+  String exportSkipped(int count, String titles) => count == 1
+      ? '1 idée n’a pas pu être exportée, son audio est introuvable : $titles.'
+      : '$count idées n’ont pas pu être exportées, leur audio est introuvable : $titles.';
   @override
   String get exportFailedPrefix => 'Export impossible';
   @override
@@ -639,6 +647,8 @@ class EnStrings extends AppStrings {
   @override
   String get captureRecording => 'Recording…';
   @override
+  String get capturePaused => 'Paused (call or other app)';
+  @override
   String get captureSaving => 'Saving…';
   @override
   String get captureMicDenied => 'Microphone not allowed';
@@ -668,7 +678,7 @@ class EnStrings extends AppStrings {
   String get noActiveRecording => 'No recording in progress.';
   @override
   String metadataSaveFailed(Object cause) =>
-      'Recording kept, but card not saved: $cause';
+      'Your audio is kept, but it could not be added to the list. Murmur will try again next time it starts. ($cause)';
   @override
   String recordingStartFailed(Object error) => 'Could not start: $error';
   @override
@@ -753,6 +763,10 @@ class EnStrings extends AppStrings {
   @override
   String exportSaved(String size) =>
       'Backup saved ($size). Copy it elsewhere: Murmur will not keep it if uninstalled.';
+  @override
+  String exportSkipped(int count, String titles) => count == 1
+      ? '1 idea could not be exported, its audio is missing: $titles.'
+      : '$count ideas could not be exported, their audio is missing: $titles.';
   @override
   String get exportFailedPrefix => 'Could not export';
   @override

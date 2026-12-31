@@ -77,6 +77,14 @@ Future<AppScope> bootstrapApp() async {
     );
     // Fichiers temporaires abandonnés (crash pendant une capture).
     await recordingService.cleanupStaleTempFiles();
+    // Audios dont la fiche n'avait pas pu être enregistrée.
+    try {
+      await recordingService.recoverOrphanAudios(
+        readDuration: _readAudioDuration,
+      );
+    } catch (_) {
+      // Réessayé au prochain démarrage.
+    }
 
     // Rappels : init plugin + fuseau, puis réconciliation DB -> OS.
     final candidate = FlutterReminderService();
@@ -145,5 +153,15 @@ Future<AppScope> bootstrapApp() async {
       } catch (_) {}
     }
     rethrow;
+  }
+}
+
+/// Durée d'un audio, lue avec un lecteur jetable.
+Future<Duration?> _readAudioDuration(String path) async {
+  final player = JustAudioPlayerBackend();
+  try {
+    return await player.loadFile(path).timeout(const Duration(seconds: 3));
+  } finally {
+    await player.dispose();
   }
 }
