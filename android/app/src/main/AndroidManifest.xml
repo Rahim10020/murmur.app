@@ -4,7 +4,11 @@
     <!-- Requis pour replanifier les rappels après un redémarrage
          (flutter_local_notifications, planification inexacte). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- allowBackup désactivé : sinon Android copie les idées et les audios
+         dans le compte Google de l'utilisateur, ce que l'app promet de ne pas
+         faire. L'export ZIP des paramètres reste la seule sauvegarde. -->
     <application
+        android:allowBackup="false"
         android:label="murmur"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

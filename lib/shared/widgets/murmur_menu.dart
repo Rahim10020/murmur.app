@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 
-/// Item du panneau flottant Murmur : icône Lucide + label Gotham Medium.
+/// Item du panneau flottant Murmur : icône Lucide + label Montserrat Medium.
 class MurmurMenuItem {
   const MurmurMenuItem({
     required this.icon,
