@@ -49,6 +49,9 @@ class FakeIdeaRepository implements IdeaRepository {
 
 class FakeRecorderBackend implements RecorderBackend {
   @override
+  Stream<bool> get pausedChanges => const Stream.empty();
+
+  @override
   Future<void> cancel() async {}
 
   @override
@@ -59,7 +62,9 @@ class FakeRecorderBackend implements RecorderBackend {
 
   @override
   Future<void> start({required String path}) async {
-    await File(path).writeAsBytes(<int>[0]);
+    // Synchrone : `discard` attend la fin du démarrage, et une E/S
+    // asynchrone n'aboutirait jamais sous l'horloge factice du test.
+    File(path).writeAsBytesSync(<int>[0]);
   }
 
   @override
@@ -207,7 +212,7 @@ void main() {
 
       // La feuille lance un enregistrement (ticker actif) : on l'annule
       // pour ne laisser aucun Timer actif en fin de test.
-      await env.capture.discard();
+      await tester.runAsync(env.capture.discard);
       await tester.pump(const Duration(milliseconds: 100));
     });
 

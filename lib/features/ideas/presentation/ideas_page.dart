@@ -64,6 +64,9 @@ class _IdeasPageState extends State<IdeasPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() {});
     });
+    // Sans ça, rien n'est redessiné tant que l'écran ne bouge pas : la
+    // barre de lecture se figeait.
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   void _onHighlight() {
@@ -228,6 +231,9 @@ class _IdeasPageState extends State<IdeasPage> {
   Future<void> _remind(Idea idea) async {
     await showModalBottomSheet<void>(
       context: context,
+      // Hauteur libre : sinon « Annuler le rappel » sort de l'écran.
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => ReminderSheet(
         idea: idea,
         controller: widget.controller,
