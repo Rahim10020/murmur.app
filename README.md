@@ -83,6 +83,29 @@ flutter build apk --release
 Le fichier généré se trouve généralement dans
 `build/app/outputs/flutter-apk/app-release.apk`.
 
+### Signer l'APK de release
+
+Android n'accepte une mise à jour que si elle est signée avec la même clé que
+la version installée. La clé se crée une seule fois, hors du dépôt :
+
+```bash
+keytool -genkey -v -keystore ~/murmur-release.jks -storetype JKS \
+  -keyalg RSA -keysize 2048 -validity 10000 -alias murmur
+```
+
+Puis créez `android/key.properties`, ignoré par Git :
+
+```properties
+storePassword=<mot de passe>
+keyPassword=<mot de passe>
+keyAlias=murmur
+storeFile=<chemin absolu de murmur-release.jks>
+```
+
+Sans ce fichier, l'APK est signé avec la clé de test et ne doit pas être
+publié. Gardez une copie de la clé et de son mot de passe à deux endroits :
+sans eux, plus aucune mise à jour n'est possible.
+
 ## Utilisation
 
 1. Appuyez sur l'action principale pour démarrer une capture.
@@ -99,6 +122,10 @@ Le fichier généré se trouve généralement dans
 Les données sont conservées localement. L'export est réalisé via le sélecteur
 de fichiers du système : Murmur ne demande pas de permission de stockage
 générale et n'envoie aucune donnée vers un serveur.
+
+La sauvegarde automatique d'Android est désactivée (`allowBackup`) : les idées
+ne partent pas vers un compte Google. L'export est donc la seule protection en
+cas de perte du téléphone.
 
 ## Organisation du code
 
@@ -135,3 +162,7 @@ un nom de fichier sûr et relatif, jamais par un chemin absolu.
 - [`uuid`](https://pub.dev/packages/uuid) : identifiants stables.
 
 Les versions résolues sont suivies dans [`pubspec.lock`](pubspec.lock).
+
+## Police
+
+Montserrat, sous licence libre SIL OFL 1.1 (`assets/fonts/OFL.txt`).
