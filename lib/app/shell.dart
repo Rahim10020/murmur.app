@@ -4,14 +4,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/capture/presentation/capture_controller.dart';
 import '../features/capture/presentation/capture_sheet.dart';
+import '../features/ideas/domain/idea.dart';
+import '../features/ideas/domain/ideas_filter.dart';
 import '../features/ideas/presentation/ideas_controller.dart';
 import '../features/ideas/presentation/ideas_page.dart';
 import '../features/ideas/presentation/playback_controller.dart';
+import '../features/ideas/presentation/rename_dialog.dart';
 import '../features/rediscovery/domain/rediscovery_policy.dart';
 import '../features/rediscovery/presentation/rediscovery_session.dart';
 import '../features/reminders/data/flutter_reminder_service.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../l10n/locale_controller.dart';
+import '../l10n/strings_scope.dart';
 import '../shared/widgets/murmur_nav_bar.dart';
 import 'appearance.dart';
 import 'motion.dart';
@@ -35,6 +39,7 @@ class MurmurShell extends StatefulWidget {
     required this.appearance,
     required this.locale,
     required this.highlightedIdeaId,
+    this.recordRequested,
   });
 
   final IdeasController controller;
@@ -47,24 +52,46 @@ class MurmurShell extends StatefulWidget {
   final LocaleController locale;
   final ValueNotifier<String?> highlightedIdeaId;
 
+  /// Passe à `true` quand un raccourci Android demande une capture ; la
+  /// coquille ouvre la feuille et le remet à `false`.
+  final ValueNotifier<bool>? recordRequested;
+
   @override
   State<MurmurShell> createState() => _MurmurShellState();
 }
 
-class _MurmurShellState extends State<MurmurShell> {
+class _MurmurShellState extends State<MurmurShell>
+    with SingleTickerProviderStateMixin {
   MurmurNavTab _tab = MurmurNavTab.home;
+  bool _capturing = false;
+
+  /// Fondu d'arrivée d'un onglet. Les trois onglets restent montés : chacun
+  /// garde sa position de défilement.
+  late final AnimationController _tabFade = AnimationController(
+    vsync: this,
+    duration: MurmurMotion.tabSwitch,
+    value: 1,
+  );
+  late final Animation<double> _tabCurve = CurvedAnimation(
+    parent: _tabFade,
+    curve: MurmurMotion.curve,
+  );
 
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onChanged);
     widget.highlightedIdeaId.addListener(_onHighlight);
+    widget.recordRequested?.addListener(_onRecordRequested);
+    _onRecordRequested();
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_onChanged);
     widget.highlightedIdeaId.removeListener(_onHighlight);
+    widget.recordRequested?.removeListener(_onRecordRequested);
+    _tabFade.dispose();
     super.dispose();
   }
 
@@ -79,13 +106,73 @@ class _MurmurShellState extends State<MurmurShell> {
 
   void _onHighlight() {
     final id = widget.highlightedIdeaId.value;
-    if (id != null && _tab != MurmurNavTab.home && mounted) {
-      setState(() => _tab = MurmurNavTab.home);
+    if (id != null && mounted) _showTab(MurmurNavTab.home);
+  }
+
+  void _showTab(MurmurNavTab tab) {
+    if (tab == _tab) return;
+    setState(() => _tab = tab);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _tabFade.value = 1;
+    } else {
+      _tabFade.forward(from: 0);
     }
   }
 
+  void _onRecordRequested() {
+    final requested = widget.recordRequested;
+    if (requested == null || !requested.value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !requested.value) return;
+      requested.value = false;
+      _openCaptureSheet();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   Future<void> _openCaptureSheet() async {
-    await showModalBottomSheet<void>(
+    // Un raccourci peut arriver pendant une capture déjà ouverte.
+    if (_capturing) return;
+    _capturing = true;
+    final Idea? saved;
+    try {
+      saved = await _showCaptureSheet();
+    } finally {
+      _capturing = false;
+    }
+    if (saved == null || !mounted) return;
+    // La nouvelle idée est « à revoir » : elle doit être visible.
+    widget.controller.filter = IdeasFilter.toReview;
+    _offerTitle(saved);
+  }
+
+  /// Le titre se propose après la sauvegarde, sans rien bloquer.
+  void _offerTitle(Idea idea) {
+    final strings = StringsScope.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(strings.ideaKept),
+          duration: const Duration(seconds: 6),
+          persist: false,
+          action: SnackBarAction(
+            label: strings.giveTitle,
+            onPressed: () {
+              if (!mounted) return;
+              showRenameDialog(
+                context,
+                idea: idea,
+                controller: widget.controller,
+              );
+            },
+          ),
+        ),
+      );
+  }
+
+  Future<Idea?> _showCaptureSheet() {
+    return showModalBottomSheet<Idea>(
       context: context,
       isDismissible: true,
       enableDrag: false,
@@ -105,28 +192,16 @@ class _MurmurShellState extends State<MurmurShell> {
     return PopScope(
       canPop: _tab == MurmurNavTab.home,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _tab != MurmurNavTab.home && mounted) {
-          setState(() => _tab = MurmurNavTab.home);
-        }
+        if (!didPop && mounted) _showTab(MurmurNavTab.home);
       },
       child: Scaffold(
-        // Fondu entre onglets (états conservés via l'IndexedStack) ;
-        // la clé force la transition à chaque changement d'onglet.
-        body: AnimatedSwitcher(
-          duration: MurmurMotion.scaled(context, MurmurMotion.tabSwitch),
-          switchInCurve: MurmurMotion.curve,
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: ScaleTransition(
-              scale: Tween<double>(
-                begin: MurmurMotion.tabStartScale,
-                end: 1,
-              ).animate(animation),
-              child: child,
-            ),
-          ),
-          child: KeyedSubtree(
-            key: ValueKey(_tab),
+        body: FadeTransition(
+          opacity: _tabCurve,
+          child: ScaleTransition(
+            scale: Tween<double>(
+              begin: MurmurMotion.tabStartScale,
+              end: 1,
+            ).animate(_tabCurve),
             child: IndexedStack(
               index: _tab.index,
               children: [
@@ -170,11 +245,9 @@ class _MurmurShellState extends State<MurmurShell> {
                 Flexible(
                   child: MurmurNavBar(
                     selectedIndex: _tab.index,
-                    onHome: () => setState(() => _tab = MurmurNavTab.home),
-                    onDiscover: () =>
-                        setState(() => _tab = MurmurNavTab.discovery),
-                    onSettings: () =>
-                        setState(() => _tab = MurmurNavTab.settings),
+                    onHome: () => _showTab(MurmurNavTab.home),
+                    onDiscover: () => _showTab(MurmurNavTab.discovery),
+                    onSettings: () => _showTab(MurmurNavTab.settings),
                     discoveryCount: discoveryCount,
                   ),
                 ),

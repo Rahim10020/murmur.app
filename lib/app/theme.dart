@@ -7,7 +7,8 @@ import 'package:material_ui/material_ui.dart';
 ///   fond des boutons secondaires en mode clair.
 /// - [paper] : texte en mode sombre.
 /// - [secondaryDark] : nuance adoucie pour le fond des boutons
-///   secondaires en mode sombre.
+///   secondaires en mode sombre ;
+/// - [mutedInk], [mutedPaper] : textes secondaires en clair et en sombre.
 class MurmurColors {
   const MurmurColors._();
 
@@ -15,6 +16,8 @@ class MurmurColors {
   static const Color ink = Color(0xFF171717);
   static const Color paper = Color(0xFFFFFFFF);
   static const Color secondaryDark = Color(0xFF2E2E2E);
+  static const Color mutedInk = Color(0xFF5C5C5C);
+  static const Color mutedPaper = Color(0xFFBDBDBD);
 }
 
 /// Thème applicatif : police Montserrat, couleurs unies.
@@ -34,99 +37,94 @@ class MurmurTheme {
     titleLarge: TextStyle(fontWeight: FontWeight.w500),
   );
 
-  static ThemeData light() {
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: MurmurColors.primary,
-          brightness: Brightness.light,
-        ).copyWith(
-          primary: MurmurColors.primary,
-          onPrimary: MurmurColors.ink,
-          surface: MurmurColors.paper,
-          onSurface: MurmurColors.ink,
-        );
-    return ThemeData(
-      useMaterial3: true,
-      fontFamily: fontFamily,
-      textTheme: _titles,
-      listTileTheme: const ListTileThemeData(
-        titleTextStyle: TextStyle(
-          fontFamily: fontFamily,
-          fontWeight: FontWeight.w500,
-          fontSize: 16,
-          color: MurmurColors.ink,
-        ),
-      ),
-      colorScheme: scheme,
-      scaffoldBackgroundColor: MurmurColors.paper,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: MurmurColors.paper,
-        foregroundColor: MurmurColors.ink,
-        elevation: 0,
-      ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: MurmurColors.primary,
-        foregroundColor: MurmurColors.ink,
-      ),
-      // Le jaune primary est interdit en texte : le curseur, les poignées
-      // de sélection et le soulignement actif suivent la couleur de texte
-      // (encre en clair, blanc en sombre).
-      textSelectionTheme: const TextSelectionThemeData(
-        cursorColor: MurmurColors.ink,
-        selectionHandleColor: MurmurColors.ink,
-      ),
-      inputDecorationTheme: const InputDecorationTheme(
-        focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: MurmurColors.ink, width: 2),
-        ),
-      ),
-    );
-  }
+  static ThemeData light() => _theme(
+    brightness: Brightness.light,
+    background: MurmurColors.paper,
+    foreground: MurmurColors.ink,
+    muted: MurmurColors.mutedInk,
+  );
 
-  static ThemeData dark() {
+  static ThemeData dark() => _theme(
+    brightness: Brightness.dark,
+    background: MurmurColors.ink,
+    foreground: MurmurColors.paper,
+    muted: MurmurColors.mutedPaper,
+  );
+
+  static ThemeData _theme({
+    required Brightness brightness,
+    required Color background,
+    required Color foreground,
+    required Color muted,
+  }) {
+    final faint = foreground.withValues(alpha: 0.12);
+    // Material calcule des crèmes et des bruns à partir du jaune : chaque
+    // surface est ramenée aux couleurs de la palette.
     final scheme =
         ColorScheme.fromSeed(
           seedColor: MurmurColors.primary,
-          brightness: Brightness.dark,
+          brightness: brightness,
         ).copyWith(
           primary: MurmurColors.primary,
           onPrimary: MurmurColors.ink,
-          surface: MurmurColors.ink,
-          onSurface: MurmurColors.paper,
+          surface: background,
+          onSurface: foreground,
+          onSurfaceVariant: muted,
+          surfaceTint: Colors.transparent,
+          surfaceContainerLowest: background,
+          surfaceContainerLow: background,
+          surfaceContainer: background,
+          surfaceContainerHigh: background,
+          surfaceContainerHighest: background,
+          outline: foreground,
+          outlineVariant: faint,
+          inverseSurface: foreground,
+          onInverseSurface: background,
         );
     return ThemeData(
       useMaterial3: true,
       fontFamily: fontFamily,
       textTheme: _titles,
-      listTileTheme: const ListTileThemeData(
+      listTileTheme: ListTileThemeData(
+        contentPadding: const EdgeInsets.only(left: 8, right: 4),
+        horizontalTitleGap: 8,
         titleTextStyle: TextStyle(
           fontFamily: fontFamily,
           fontWeight: FontWeight.w500,
           fontSize: 16,
-          color: MurmurColors.paper,
+          color: foreground,
         ),
       ),
       colorScheme: scheme,
-      scaffoldBackgroundColor: MurmurColors.ink,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: MurmurColors.ink,
-        foregroundColor: MurmurColors.paper,
+      scaffoldBackgroundColor: background,
+      appBarTheme: AppBarTheme(
+        backgroundColor: background,
+        foregroundColor: foreground,
         elevation: 0,
+        scrolledUnderElevation: 0,
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: MurmurColors.primary,
         foregroundColor: MurmurColors.ink,
       ),
+      sliderTheme: SliderThemeData(inactiveTrackColor: faint),
       // Le jaune primary est interdit en texte : le curseur, les poignées
-      // de sélection et le soulignement actif suivent la couleur de texte
-      // (encre en clair, blanc en sombre).
-      textSelectionTheme: const TextSelectionThemeData(
-        cursorColor: MurmurColors.paper,
-        selectionHandleColor: MurmurColors.paper,
+      // de sélection, le soulignement actif et l'action des messages suivent
+      // la couleur de texte (encre en clair, blanc en sombre).
+      snackBarTheme: SnackBarThemeData(
+        actionTextColor: background,
+        // Message et action sur la même ligne.
+        actionOverflowThreshold: 1,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      inputDecorationTheme: const InputDecorationTheme(
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: foreground,
+        selectionHandleColor: foreground,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
         focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: MurmurColors.paper, width: 2),
+          borderSide: BorderSide(color: foreground, width: 2),
         ),
       ),
     );

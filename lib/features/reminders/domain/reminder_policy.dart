@@ -15,7 +15,7 @@ class ReminderPolicy {
 
   /// Corps discret affiché dans la notification (FR historique).
   static const String notificationBody =
-      'Prends un instant pour retrouver une idée enregistrée.';
+      'Prenez un instant pour retrouver une idée enregistrée.';
 
   static const String channelId = 'murmur_reminders';
 
@@ -64,7 +64,7 @@ class ReminderPolicy {
     return reminderAtUtc.isAfter(nowUtc);
   }
 
-  /// « Plus tard aujourd'hui » : 20h00 locales si encore futur, sinon null.
+  /// « Ce soir » : 20h00 locales si encore futur, sinon null.
   static DateTime? laterToday(DateTime nowLocal) {
     final candidate = DateTime(nowLocal.year, nowLocal.month, nowLocal.day, 20);
     return candidate.isAfter(nowLocal) ? candidate : null;
@@ -82,9 +82,12 @@ class ReminderPolicy {
     return DateTime(next.year, next.month, next.day, nowLocal.hour);
   }
 
-  /// Refuse les dates passées ou trop proches (marge d'1 minute).
+  /// Délai minimal avant un rappel.
+  static const Duration minimumLeadTime = Duration(minutes: 1);
+
+  /// Refuse les dates passées ou trop proches ([minimumLeadTime]).
   static void validateFuture(DateTime whenLocal, DateTime nowLocal, [AppStrings? strings]) {
-    if (!whenLocal.isAfter(nowLocal.add(const Duration(minutes: 1)))) {
+    if (!whenLocal.isAfter(nowLocal.add(minimumLeadTime))) {
       throw ArgumentError.value(
         whenLocal,
         'when',

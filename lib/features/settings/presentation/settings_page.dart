@@ -12,6 +12,7 @@ import '../../../l10n/app_strings.dart';
 import '../../../l10n/locale_controller.dart';
 import '../../../l10n/strings_scope.dart';
 import '../../../shared/widgets/murmur_button.dart';
+import '../../../shared/widgets/murmur_segments.dart';
 import '../../backup/data/backup_service.dart';
 import '../../backup/domain/backup_manifest.dart';
 import '../../ideas/presentation/idea_display.dart';
@@ -56,6 +57,25 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _busy = false;
   String _status = '';
 
+  /// Copie faite avant la dernière restauration, s'il y en a une.
+  File? _safetyBackup;
+
+  @override
+  void initState() {
+    super.initState();
+    _findSafetyBackup();
+  }
+
+  Future<void> _findSafetyBackup() async {
+    File? found;
+    try {
+      found = await _backups.latestSafetyBackup(widget.safetyDir);
+    } on FileSystemException {
+      // Dossier illisible : le bouton n'est pas proposé.
+    }
+    if (mounted) setState(() => _safetyBackup = found);
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = StringsScope.of(context);
@@ -68,25 +88,24 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 8),
           ListenableBuilder(
             listenable: widget.locale,
-            builder: (context, _) => SegmentedButton<AppLocale>(
+            builder: (context, _) => MurmurSegments<AppLocale>(
               segments: [
-                ButtonSegment<AppLocale>(
+                MurmurSegment(
                   value: AppLocale.system,
-                  icon: const Icon(LucideIcons.languages),
-                  label: Text(strings.langSystem),
+                  icon: LucideIcons.languages,
+                  label: strings.langSystem,
                 ),
-                ButtonSegment<AppLocale>(
+                MurmurSegment(
                   value: AppLocale.french,
-                  label: Text(strings.langFrench),
+                  label: strings.langFrench,
                 ),
-                ButtonSegment<AppLocale>(
+                MurmurSegment(
                   value: AppLocale.english,
-                  label: Text(strings.langEnglish),
+                  label: strings.langEnglish,
                 ),
               ],
-              selected: {widget.locale.locale},
-              onSelectionChanged: (selection) =>
-                  widget.locale.setLocale(selection.first),
+              selected: widget.locale.locale,
+              onChanged: widget.locale.setLocale,
             ),
           ),
           const SizedBox(height: 32),
@@ -94,27 +113,26 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 8),
           ListenableBuilder(
             listenable: widget.appearance,
-            builder: (context, _) => SegmentedButton<ThemeMode>(
+            builder: (context, _) => MurmurSegments<ThemeMode>(
               segments: [
-                ButtonSegment<ThemeMode>(
+                MurmurSegment(
                   value: ThemeMode.system,
-                  icon: const Icon(LucideIcons.monitorSmartphone),
-                  label: Text(strings.themeSystem),
+                  icon: LucideIcons.monitorSmartphone,
+                  label: strings.themeSystem,
                 ),
-                ButtonSegment<ThemeMode>(
+                MurmurSegment(
                   value: ThemeMode.light,
-                  icon: const Icon(LucideIcons.sun),
-                  label: Text(strings.themeLight),
+                  icon: LucideIcons.sun,
+                  label: strings.themeLight,
                 ),
-                ButtonSegment<ThemeMode>(
+                MurmurSegment(
                   value: ThemeMode.dark,
-                  icon: const Icon(LucideIcons.moon),
-                  label: Text(strings.themeDark),
+                  icon: LucideIcons.moon,
+                  label: strings.themeDark,
                 ),
               ],
-              selected: {widget.appearance.mode},
-              onSelectionChanged: (selection) =>
-                  widget.appearance.setMode(selection.first),
+              selected: widget.appearance.mode,
+              onChanged: widget.appearance.setMode,
             ),
           ),
           const SizedBox(height: 32),
@@ -133,10 +151,21 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 8),
           MurmurButton(
             variant: MurmurButtonVariant.outline,
-            onPressed: _busy ? null : _restore,
+            onPressed: _busy ? null : () => _restore(_pickBackup),
             icon: LucideIcons.upload,
             label: strings.restoreBackup,
           ),
+          if (_safetyBackup case final safetyBackup?) ...[
+            const SizedBox(height: 8),
+            MurmurButton(
+              variant: MurmurButtonVariant.text,
+              onPressed: _busy
+                  ? null
+                  : () => _restore(safetyBackup.readAsBytes),
+              icon: LucideIcons.undo2,
+              label: strings.undoRestore,
+            ),
+          ],
           if (_busy) ...[
             const SizedBox(height: 16),
             const Center(child: CircularProgressIndicator()),
@@ -201,19 +230,25 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Future<void> _restore() async {
+  Future<Uint8List?> _pickBackup() async {
+    final picked = await FilePicker.pickFile(
+      dialogTitle: StringsScope.of(context).pickBackupDialogTitle,
+      type: FileType.custom,
+      allowedExtensions: ['zip'],
+    );
+    return picked?.readAsBytes();
+  }
+
+  /// Restaure l'archive fournie par [readArchive] (`null` = annulé).
+  Future<void> _restore(Future<Uint8List?> Function() readArchive) async {
     final strings = StringsScope.of(context);
     setState(() {
       _busy = true;
       _status = strings.chooseBackup;
     });
     try {
-      final picked = await FilePicker.pickFile(
-        dialogTitle: strings.pickBackupDialogTitle,
-        type: FileType.custom,
-        allowedExtensions: ['zip'],
-      );
-      if (picked == null) {
+      final bytes = await readArchive();
+      if (bytes == null) {
         if (!mounted) return;
         setState(() {
           _busy = false;
@@ -221,7 +256,6 @@ class _SettingsPageState extends State<SettingsPage> {
         });
         return;
       }
-      final Uint8List bytes = await picked.readAsBytes();
       final preview = await _backups.inspectArchive(bytes);
       if (!mounted) return;
       final confirmed = await _confirmReplace(preview);
@@ -250,6 +284,7 @@ class _SettingsPageState extends State<SettingsPage> {
           reminders: widget.reminders,
         );
         await widget.onRestored();
+        await _findSafetyBackup();
         if (!mounted) return;
         setState(() {
           _busy = false;

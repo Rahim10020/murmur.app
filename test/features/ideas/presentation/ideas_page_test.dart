@@ -204,7 +204,8 @@ void main() {
       expect(find.textContaining('Idée du'), findsNWidgets(2));
       expect(find.byIcon(LucideIcons.play), findsNWidgets(2));
       expect(find.byIcon(LucideIcons.ellipsis), findsNWidgets(2));
-      expect(find.byIcon(LucideIcons.bell), findsNWidgets(2));
+      // Le rappel est dans le menu, pour laisser la largeur au titre.
+      expect(find.byIcon(LucideIcons.bell), findsNothing);
     });
 
     testWidgets('deep-link : idée mise en avant après tap notification', (

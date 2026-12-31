@@ -38,15 +38,25 @@ class RediscoveryPolicy {
 
   /// Sélectionne la session : éligibles triées par création croissante
   /// (plus anciennes d'abord), tronquées à [limit].
+  ///
+  /// [listeningId] reste à sa place même si elle vient d'être revue : on peut
+  /// la réécouter, et elle ne disparaît pas sous le doigt.
   static List<Idea> selectSession(
     List<Idea> ideas,
     DateTime nowUtc, {
     int limit = sessionLimit,
     Duration cooldown = reviewCooldown,
+    String? listeningId,
   }) {
     final eligible =
         ideas
-            .where((idea) => isEligible(idea, nowUtc, cooldown: cooldown))
+            .where(
+              (idea) => isEligible(
+                idea,
+                nowUtc,
+                cooldown: idea.id == listeningId ? Duration.zero : cooldown,
+              ),
+            )
             .toList()
           ..sort((a, b) => a.createdAtUtc.compareTo(b.createdAtUtc));
     if (eligible.length <= limit) return eligible;

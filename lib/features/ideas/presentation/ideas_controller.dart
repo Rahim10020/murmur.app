@@ -7,6 +7,7 @@ import '../../reminders/data/flutter_reminder_service.dart';
 import '../../reminders/domain/reminder_policy.dart';
 import '../domain/idea.dart';
 import '../domain/idea_repository.dart';
+import '../domain/ideas_filter.dart';
 
 /// État de chargement de la liste des idées.
 enum IdeasListState { initial, loading, loaded, error }
@@ -33,8 +34,26 @@ class IdeasController extends ChangeNotifier {
   List<Idea> ideas = const <Idea>[];
   String? errorMessage;
 
+  IdeasFilter _filter = IdeasFilter.toReview;
+
+  /// Filtre affiché par la liste. [ideas] reste complet : la redécouverte,
+  /// les rappels et la sauvegarde ne dépendent pas de l'affichage.
+  IdeasFilter get filter => _filter;
+  set filter(IdeasFilter value) {
+    if (value == _filter) return;
+    _filter = value;
+    notifyListeners();
+  }
+
+  List<Idea> get visibleIdeas => [
+    for (final idea in ideas)
+      if (IdeasFilter.of(idea.status) == _filter) idea,
+  ];
+
   Future<void> refresh() async {
-    state = IdeasListState.loading;
+    // Une liste déjà affichée reste en place : la remplacer par un
+    // indicateur de chargement ferait perdre la position de défilement.
+    if (state != IdeasListState.loaded) state = IdeasListState.loading;
     errorMessage = null;
     notifyListeners();
     try {
@@ -94,8 +113,8 @@ class IdeasController extends ChangeNotifier {
     await refresh();
   }
 
-  /// Marque une idée comme revue (« garder pour plus tard ») : elle sort
-  /// de la redécouverte pour la période de cooldown sans changer de statut.
+  /// Marque une idée comme revue (écoutée jusqu'au bout) : elle sort de la
+  /// redécouverte pour la période de cooldown sans changer de statut.
   Future<void> markReviewed(String id) async {
     final current = await _repository.findById(id);
     if (current == null) {

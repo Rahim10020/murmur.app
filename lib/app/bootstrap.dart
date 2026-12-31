@@ -129,7 +129,12 @@ Future<AppScope> bootstrapApp() async {
         recordingService,
         onSaved: () => ideas?.refresh() ?? Future.value(),
       ),
-      playback: PlaybackController(JustAudioPlayerBackend()),
+      playback: PlaybackController(
+        JustAudioPlayerBackend(),
+        // Écoutée jusqu'au bout = revue, sans bouton à toucher.
+        onCompleted: (ideaId) =>
+            ideas?.markReviewed(ideaId).catchError((Object _) {}),
+      ),
       initialIdeaId: coldStartId,
     );
     return scope;

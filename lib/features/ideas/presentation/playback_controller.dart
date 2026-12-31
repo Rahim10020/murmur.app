@@ -16,10 +16,13 @@ enum PlaybackState { idle, loading, playing, paused, completed, error }
 /// aucun sondage par timer. Fichier manquant ou illisible → état erreur
 /// récupérable, jamais de crash.
 class PlaybackController extends ChangeNotifier {
-  PlaybackController(this._backend, {AppStrings? strings})
+  PlaybackController(this._backend, {AppStrings? strings, this._onCompleted})
     : _strings = strings ?? const FrStrings();
 
   final PlayerBackend _backend;
+
+  /// Appelé quand une idée a été écoutée jusqu'au bout.
+  final void Function(String ideaId)? _onCompleted;
   AppStrings _strings;
 
   /// Met à jour les chaînes (changement de langue).
@@ -192,6 +195,7 @@ class PlaybackController extends ChangeNotifier {
     if (status.completed) {
       if (state == PlaybackState.playing) {
         state = PlaybackState.completed;
+        _onCompleted?.call(currentIdeaId!);
       }
     } else if (status.playing || status.buffering) {
       _playingConfirmed = true;

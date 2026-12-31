@@ -9,6 +9,7 @@ import '../../ideas/presentation/idea_display.dart';
 import '../../ideas/presentation/ideas_controller.dart';
 import '../data/flutter_reminder_service.dart';
 import '../domain/reminder_policy.dart';
+import 'reminder_date_sheet.dart';
 
 /// Panneau de rappel : presets simples + date personnalisée (brief §3).
 ///
@@ -55,7 +56,7 @@ class _ReminderSheetState extends State<ReminderSheet> {
               widget.idea.reminderAtUtc == null
                   ? strings.noReminder
                   : strings.currentReminder(
-                      formatReminder(widget.idea.reminderAtUtc!, strings),
+                      formatReminderDate(widget.idea.reminderAtUtc!, strings),
                     ),
               style: MurmurTextStyles.paragraph,
             ),
@@ -149,21 +150,15 @@ class _ReminderSheetState extends State<ReminderSheet> {
 
   Future<void> _pickCustom() async {
     final now = DateTime.now();
-    final date = await showDatePicker(
-      context: context,
-      initialDate: now,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 365)),
+    final current = widget.idea.reminderAtUtc?.toLocal();
+    final chosen = await showReminderDateSheet(
+      context,
+      initial: current != null && current.isAfter(now)
+          ? current
+          : ReminderPolicy.tomorrow(now),
     );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-    );
-    if (time == null || !mounted) return;
-    await _schedule(
-      DateTime(date.year, date.month, date.day, time.hour, time.minute),
-    );
+    if (chosen == null || !mounted) return;
+    await _schedule(chosen);
   }
 
   Future<void> _cancel() async {

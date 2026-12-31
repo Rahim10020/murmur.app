@@ -13,7 +13,8 @@ import '../domain/rediscovery_policy.dart';
 /// Onglet de redécouverte hebdo : liste simple des idées éligibles.
 ///
 /// Sélection déterministe (plus anciennes éligibles d'abord, au plus 3),
-/// aucune recommandation. Chaque ligne propose le titre et la lecture ;
+/// aucune recommandation. Une idée écoutée jusqu'au bout laisse sa place
+/// pour une semaine. Chaque ligne propose le titre et la lecture ;
 /// volontairement sans actions (statuts, rappels) : on circule via la
 /// bottom nav bar et on agit depuis la liste des idées.
 class RediscoverySessionPage extends StatefulWidget {
@@ -68,6 +69,7 @@ class _RediscoverySessionPageState extends State<RediscoverySessionPage> {
     final selection = RediscoveryPolicy.selectSession(
       widget.controller.ideas,
       DateTime.now().toUtc(),
+      listeningId: widget.playback.currentIdeaId,
     );
     return Scaffold(
       appBar: AppBar(title: Text(strings.rediscoveryTitle)),
