@@ -14,6 +14,9 @@ class FakeRecorderBackend implements RecorderBackend {
   bool permissionGranted;
 
   @override
+  Stream<bool> get pausedChanges => const Stream.empty();
+
+  @override
   Future<void> cancel() async {}
 
   @override
@@ -33,8 +36,13 @@ class FakeRecorderBackend implements RecorderBackend {
 
 /// Backend lent : simule la demande de permission + init recorder (~600ms).
 class SlowRecorderBackend implements RecorderBackend {
+  /// Micro réellement ouvert.
+  bool running = false;
   @override
-  Future<void> cancel() async {}
+  Stream<bool> get pausedChanges => const Stream.empty();
+
+  @override
+  Future<void> cancel() async => running = false;
 
   @override
   Future<void> dispose() async {}
@@ -49,10 +57,11 @@ class SlowRecorderBackend implements RecorderBackend {
   Future<void> start({required String path}) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     await File(path).writeAsBytes(<int>[0]);
+    running = true;
   }
 
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async => running = false;
 }
 
 Future<RecordingService> _service({bool permissionGranted = true}) async {
@@ -158,6 +167,54 @@ void main() {
       await starting;
       expect(controller.state, CaptureState.recording);
       await controller.discard();
+    });
+
+    group('arrêt ou abandon pendant le démarrage', () {
+      late SlowRecorderBackend backend;
+      late CaptureController controller;
+      late SqfliteIdeaRepository repository;
+
+      setUp(() async {
+        final db = await IdeaDatabase.open(path: inMemoryDatabasePath);
+        final audioDir = await Directory.systemTemp.createTemp('murmur-cap-');
+        backend = SlowRecorderBackend();
+        repository = SqfliteIdeaRepository(db);
+        controller = CaptureController(
+          RecordingService(
+            repository: repository,
+            backend: backend,
+            audioDirectoryProvider: () async => audioDir,
+          ),
+        );
+        addTearDown(() async {
+          controller.dispose();
+          await db.close();
+          await audioDir.delete(recursive: true);
+        });
+      });
+
+      test('arrêter garde l’idée et ferme le micro', () async {
+        final starting = controller.start();
+        await controller.stopAndSave();
+        await starting;
+
+        expect(controller.state, CaptureState.idle);
+        expect(backend.running, isFalse);
+        expect(await repository.listNewestFirst(), hasLength(1));
+      });
+
+      test('abandonner ferme le micro et laisse recapturer', () async {
+        final starting = controller.start();
+        await controller.discard();
+        await starting;
+
+        expect(backend.running, isFalse);
+        expect(await repository.listNewestFirst(), isEmpty);
+
+        await controller.start();
+        expect(controller.state, CaptureState.recording);
+        await controller.discard();
+      });
     });
 
     test('notifie les listeners pendant le recording', () async {

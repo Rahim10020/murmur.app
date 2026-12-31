@@ -43,7 +43,7 @@ class _ReminderSheetState extends State<ReminderSheet> {
     final tomorrow = ReminderPolicy.tomorrow(nowLocal);
     final nextWeek = ReminderPolicy.nextWeek(nowLocal);
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

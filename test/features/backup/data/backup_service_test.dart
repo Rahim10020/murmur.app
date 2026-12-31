@@ -279,6 +279,32 @@ void main() {
       }
     });
 
+    test('un audio manquant ne bloque ni export ni sécurité', () async {
+      final root = await Directory.systemTemp.createTemp('murmur-bak-');
+      addTearDown(() => root.delete(recursive: true));
+      final audioDir = await _seedAudio(Directory(p.join(root.path, 'audio')), [
+        'a.m4a',
+      ]);
+      await File(p.join(audioDir.path, 'vide.m4a')).writeAsBytes(<int>[]);
+      final ideas = [_idea('a'), _idea('ghost'), _idea('vide')];
+
+      final skipped = <String>[];
+      final bytes = await service.createArchive(
+        ideas: ideas,
+        audioDir: audioDir,
+        onSkipped: (idea) => skipped.add(idea.id),
+      );
+      expect(skipped, ['ghost', 'vide']);
+      expect((await service.inspectArchive(bytes)).ideaCount, 1);
+
+      final safety = await service.createSafetyBackup(
+        ideas: [_idea('ghost')],
+        audioDir: audioDir,
+        safetyDir: Directory(p.join(root.path, 'safety')),
+      );
+      expect(await safety.exists(), isTrue);
+    });
+
     test('export avec audio manquant : échec explicite', () async {
       final root = await Directory.systemTemp.createTemp('murmur-bak-');
       addTearDown(() => root.delete(recursive: true));

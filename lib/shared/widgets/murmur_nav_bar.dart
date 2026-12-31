@@ -63,32 +63,36 @@ class MurmurNavBar extends StatelessWidget {
           ),
           child: SizedBox(
             height: MurmurNavBarDefaults.height,
-
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _NavIcon(
-                  tooltip: strings.navHome,
-                  icon: LucideIcons.audioLines,
-                  selected: selectedIndex == 0,
-                  onTap: onHome,
-                ),
-                const SizedBox(width: MurmurNavBarDefaults.itemGap),
-                _NavIcon(
-                  tooltip: strings.navDiscover,
-                  icon: LucideIcons.history,
-                  selected: selectedIndex == 1,
-                  onTap: onDiscover,
-                  badgeCount: discoveryCount,
-                ),
-                const SizedBox(width: MurmurNavBarDefaults.itemGap),
-                _NavIcon(
-                  tooltip: strings.navSettings,
-                  icon: LucideIcons.settings,
-                  selected: selectedIndex == 2,
-                  onTap: onSettings,
-                ),
-              ],
+            child: FittedBox(
+              // Sous 340 px environ, les onglets rétrécissent au lieu de
+              // déborder.
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _NavIcon(
+                    tooltip: strings.navHome,
+                    icon: LucideIcons.audioLines,
+                    selected: selectedIndex == 0,
+                    onTap: onHome,
+                  ),
+                  const SizedBox(width: MurmurNavBarDefaults.itemGap),
+                  _NavIcon(
+                    tooltip: strings.navDiscover,
+                    icon: LucideIcons.history,
+                    selected: selectedIndex == 1,
+                    onTap: onDiscover,
+                    badgeCount: discoveryCount,
+                  ),
+                  const SizedBox(width: MurmurNavBarDefaults.itemGap),
+                  _NavIcon(
+                    tooltip: strings.navSettings,
+                    icon: LucideIcons.settings,
+                    selected: selectedIndex == 2,
+                    onTap: onSettings,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

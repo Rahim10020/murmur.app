@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,9 @@ class FakeRecorderBackend implements RecorderBackend {
   int stopCount = 0;
   int cancelCount = 0;
   String? lastPath;
+
+  @override
+  Stream<bool> get pausedChanges => const Stream.empty();
 
   @override
   Future<void> cancel() async {
@@ -47,6 +51,16 @@ class FakeRecorderBackend implements RecorderBackend {
   Future<void> stop() async {
     stopCount++;
   }
+}
+
+/// Backend qu'on peut mettre en pause, comme le fait un appel.
+class PausableRecorderBackend extends FakeRecorderBackend {
+  final StreamController<bool> pauses = StreamController<bool>.broadcast(
+    sync: true,
+  );
+
+  @override
+  Stream<bool> get pausedChanges => pauses.stream;
 }
 
 class FailingRepository extends SqfliteIdeaRepository {
@@ -198,6 +212,90 @@ void main() {
         expect(removed, 2);
         expect(File('${audioDir.path}/c.m4a').existsSync(), isTrue);
       } finally {
+        await repo.close();
+        await audioDir.delete(recursive: true);
+      }
+    });
+
+    test(
+      'recoverOrphanAudios remet les audios sans fiche dans la liste',
+      () async {
+        final db = await IdeaDatabase.open(path: inMemoryDatabasePath);
+        final repo = SqfliteIdeaRepository(db);
+        final audioDir = await _tempAudioDir();
+        final service = RecordingService(
+          repository: repo,
+          backend: FakeRecorderBackend(),
+          audioDirectoryProvider: () async => audioDir,
+          idGenerator: () => 'connue',
+        );
+        try {
+          await service.start();
+          await service.stopAndSave();
+          await File('${audioDir.path}/perdue.m4a').writeAsString('x');
+          await File('${audioDir.path}/vide.m4a').writeAsString('');
+          await File('${audioDir.path}/c.part.m4a').writeAsString('x');
+          final recovered = await service.recoverOrphanAudios(
+            readDuration: (_) async => const Duration(seconds: 12),
+          );
+          expect(recovered, 1);
+          expect((await repo.findById('perdue'))?.durationMs, 12000);
+          expect(await repo.listNewestFirst(), hasLength(2));
+          // Rien à refaire au lancement suivant.
+          expect(await service.recoverOrphanAudios(), 0);
+        } finally {
+          await repo.close();
+          await audioDir.delete(recursive: true);
+        }
+      },
+    );
+
+    test(
+      'recoverOrphanAudios : durée illisible, idée quand même gardée',
+      () async {
+        final db = await IdeaDatabase.open(path: inMemoryDatabasePath);
+        final repo = SqfliteIdeaRepository(db);
+        final audioDir = await _tempAudioDir();
+        final service = RecordingService(
+          repository: repo,
+          backend: FakeRecorderBackend(),
+          audioDirectoryProvider: () async => audioDir,
+        );
+        try {
+          await File('${audioDir.path}/perdue.m4a').writeAsString('x');
+          final recovered = await service.recoverOrphanAudios(
+            readDuration: (_) async => throw StateError('illisible'),
+          );
+          expect(recovered, 1);
+          expect((await repo.findById('perdue'))?.durationMs, 0);
+        } finally {
+          await repo.close();
+          await audioDir.delete(recursive: true);
+        }
+      },
+    );
+
+    test('la durée ne compte pas le temps en pause', () async {
+      final db = await IdeaDatabase.open(path: inMemoryDatabasePath);
+      final repo = SqfliteIdeaRepository(db);
+      final backend = PausableRecorderBackend();
+      final audioDir = await _tempAudioDir();
+      final service = RecordingService(
+        repository: repo,
+        backend: backend,
+        audioDirectoryProvider: () async => audioDir,
+      );
+      try {
+        await service.start();
+        backend.pauses.add(true);
+        expect(service.isPaused, isTrue);
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        backend.pauses.add(false);
+        expect(service.isPaused, isFalse);
+        final idea = await service.stopAndSave();
+        expect(idea.durationMs, lessThan(500));
+      } finally {
+        await backend.pauses.close();
         await repo.close();
         await audioDir.delete(recursive: true);
       }

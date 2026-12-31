@@ -74,6 +74,7 @@ class _MurmurShellState extends State<MurmurShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() {});
     });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   void _onHighlight() {
@@ -165,14 +166,17 @@ class _MurmurShellState extends State<MurmurShell> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                MurmurNavBar(
-                  selectedIndex: _tab.index,
-                  onHome: () => setState(() => _tab = MurmurNavTab.home),
-                  onDiscover: () =>
-                      setState(() => _tab = MurmurNavTab.discovery),
-                  onSettings: () =>
-                      setState(() => _tab = MurmurNavTab.settings),
-                  discoveryCount: discoveryCount,
+                // Cède de la place au bouton record sur un écran étroit.
+                Flexible(
+                  child: MurmurNavBar(
+                    selectedIndex: _tab.index,
+                    onHome: () => setState(() => _tab = MurmurNavTab.home),
+                    onDiscover: () =>
+                        setState(() => _tab = MurmurNavTab.discovery),
+                    onSettings: () =>
+                        setState(() => _tab = MurmurNavTab.settings),
+                    discoveryCount: discoveryCount,
+                  ),
                 ),
                 const SizedBox(width: MurmurNavBarDefaults.recordGap),
                 MurmurRecordButton(onTap: _openCaptureSheet),

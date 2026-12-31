@@ -36,11 +36,21 @@ class CaptureController extends ChangeNotifier {
   /// à 0:00 pendant cette fenêtre.
   DateTime? _recordingStartedAt;
 
+  /// Démarrage du backend en cours : `true` s'il a abouti. Arrêter ou
+  /// abandonner attend sa fin, sinon le micro resterait ouvert derrière
+  /// une feuille fermée.
+  Future<bool>? _starting;
+
   bool get isRecording => state == CaptureState.recording;
+
+  /// Capture suspendue par le système (appel, autre app audio).
+  bool get isPaused => isRecording && _service.isPaused;
 
   Duration get elapsed {
     final localStart = _recordingStartedAt;
-    if (localStart != null) return DateTime.now().difference(localStart);
+    if (localStart != null) {
+      return DateTime.now().difference(localStart) - _service.pausedDuration;
+    }
     final startedAt = _service.startedAt;
     if (startedAt == null) return Duration.zero;
     return DateTime.now().difference(startedAt);
@@ -61,8 +71,16 @@ class CaptureController extends ChangeNotifier {
       (_) => notifyListeners(),
     );
     notifyListeners();
+    final starting = _startService();
+    _starting = starting;
+    await starting;
+    if (identical(_starting, starting)) _starting = null;
+  }
+
+  Future<bool> _startService() async {
     try {
       await _service.start();
+      return true;
     } on MicPermissionDenied {
       _ticker?.cancel();
       _recordingStartedAt = null;
@@ -76,6 +94,7 @@ class CaptureController extends ChangeNotifier {
       errorMessage = e.toString();
       notifyListeners();
     }
+    return false;
   }
 
   Future<void> stopAndSave() async {
@@ -84,6 +103,8 @@ class CaptureController extends ChangeNotifier {
     _recordingStartedAt = null;
     state = CaptureState.saving;
     notifyListeners();
+    // Démarrage échoué entre-temps : son erreur est déjà affichée.
+    if (!await (_starting ?? Future.value(true))) return;
     try {
       await _service.stopAndSave();
       state = CaptureState.idle;
@@ -107,6 +128,7 @@ class CaptureController extends ChangeNotifier {
     _ticker?.cancel();
     _recordingStartedAt = null;
     try {
+      await _starting;
       await _service.discard();
     } finally {
       state = CaptureState.idle;

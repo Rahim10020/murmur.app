@@ -13,6 +13,10 @@ abstract class RecorderBackend {
 
   Future<void> cancel();
 
+  /// `true` quand le système met la capture en pause (appel, autre app
+  /// audio), `false` quand elle reprend.
+  Stream<bool> get pausedChanges;
+
   Future<void> dispose();
 }
 
@@ -22,7 +26,12 @@ class RecordRecorderBackend implements RecorderBackend {
 
   final AudioRecorder _recorder;
 
-  static const RecordConfig config = RecordConfig(encoder: AudioEncoder.aacLc);
+  /// Reprise automatique après une interruption : par défaut, `record`
+  /// resterait en pause sans prévenir.
+  static const RecordConfig config = RecordConfig(
+    encoder: AudioEncoder.aacLc,
+    audioInterruption: AudioInterruptionMode.pauseResume,
+  );
 
   @override
   Future<bool> hasPermission() => _recorder.hasPermission();
@@ -39,6 +48,12 @@ class RecordRecorderBackend implements RecorderBackend {
 
   @override
   Future<void> cancel() => _recorder.cancel();
+
+  @override
+  Stream<bool> get pausedChanges => _recorder
+      .onStateChanged()
+      .map((state) => state == RecordState.pause)
+      .distinct();
 
   @override
   Future<void> dispose() => _recorder.dispose();
